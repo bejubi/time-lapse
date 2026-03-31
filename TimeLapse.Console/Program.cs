@@ -16,7 +16,7 @@ internal class Program
             outputFile: @"C:\Output\timelapse.mp4",
             frameRate: 30,       // 30 fps output
             quality: 18,         // 18 = high quality (18–28 is typical range)
-            resolution: "1920x1080"  // null to keep original resolution
+            resolution: new TimeLapseCreator.Resolution { X = 1920, Y = 1080 } // null to keep original resolution
         );
 
         System.Console.WriteLine(result);

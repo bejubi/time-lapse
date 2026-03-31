@@ -24,7 +24,7 @@ public class TimeLapseCreator(string ffmpegPath = "ffmpeg")
         string outputFile,
         int frameRate = 24,
         int quality = 23,
-        string? resolution = null,
+        Resolution? resolution = null,
         float brightnessThreshold = 0.1f)
     {
         // Validate inputs
@@ -211,18 +211,17 @@ public class TimeLapseCreator(string ffmpegPath = "ffmpeg")
         string outputFile,
         int frameRate,
         int quality,
-        string? resolution)
+        Resolution? resolution)
     {
         var scaleFilter = resolution != null
-            ? $"-vf \"scale={resolution.Replace("x", ":")}:flags=lanczos\""
+            ? $"-vf \"scale={resolution.X}:{resolution.Y}:flags=lanczos\""
             : string.Empty;
 
         // -framerate: input FPS (how fast to read images)
         // -c:v libx264: H.264 codec, widely compatible
         // -crf: quality (18=high quality, 28=smaller file)
         // -pix_fmt yuv420p: required for QuickTime/browser compatibility
-        return $"-y -framerate {frameRate} -i \"{inputPattern}\" " +
-               $"{scaleFilter} -c:v libx264 -crf {quality} -pix_fmt yuv420p \"{outputFile}\"";
+        return $"-y -framerate {frameRate} -i \"{inputPattern}\" {scaleFilter} -c:v libx264 -crf {quality} -pix_fmt yuv420p \"{outputFile}\"";
     }
 
     private static void WriteConcatFile(
@@ -264,6 +263,12 @@ public class TimeLapseCreator(string ffmpegPath = "ffmpeg")
         process.WaitForExit();
 
         return (process.ExitCode, stderr);
+    }
+
+    public class Resolution
+    {
+        public int X { get; set; }
+        public int Y { get; set; }
     }
 }
 

@@ -7,18 +7,22 @@ public sealed class TimeLapseCreatorTest
     public void CreateTest()
     {
         const string ffmpegPath = @"C:\Program Files\ffmpeg\bin\ffmpeg.exe";
-        var creator = new TimeLapseCreator(ffmpegPath); // assumes "ffmpeg" is on PATH
-        // Custom path example: new TimeLapseCreator(@"C:\ffmpeg\bin\ffmpeg.exe");
+        var creator = new TimeLapseCreator(ffmpegPath); // null path assumes "ffmpeg" is on PATH
+
+        const string inputFolder = @"C:\Users\MarkJohnson\Downloads\GoPro";
+        const string outputFile = @"C:\temp\timelapse.mp4";
+        //var resolution = new TimeLapseCreator.Resolution { X = 1920, Y = 1080 };
+        var resolution = new TimeLapseCreator.Resolution { X = 960, Y = 540 };
 
         // --- Example 1: Simple uniform frame rate ---
         var result = creator.Create(
-            inputFolder: @"C:\Users\MarkJohnson\Downloads\GoPro",
-            outputFile: @"C:\temp\timelapse.mp4",
+            inputFolder: inputFolder,
+            outputFile: outputFile,
             frameRate: 15,       // 30 fps output
             quality: 18,         // 18 = high quality (18–28 is typical range)
-            resolution: "1920x1080",  // null to keep original resolution
-            brightnessThreshold: 0.1F
-        );
+            //resolution: ,
+            resolution: resolution, // null to keep original resolution
+            brightnessThreshold: 0.1F);
 
         result.DumpJsonToDebug();
 
@@ -27,8 +31,7 @@ public sealed class TimeLapseCreatorTest
         //    inputFolder: @"C:\Users\MarkJohnson\Downloads\GoPro",
         //    outputFile: @"C:\Output\timelapse_concat.mp4",
         //    secondsPerFrame: 1.0 / 24,  // 24 fps
-        //    resolution: null
-        //);
+        //    resolution: null);
 
         //System.Console.WriteLine(result2);
     }
