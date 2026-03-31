@@ -14,9 +14,10 @@ public sealed class TimeLapseCreatorTest
         var result = creator.Create(
             inputFolder: @"C:\Users\MarkJohnson\Downloads\GoPro",
             outputFile: @"C:\temp\timelapse.mp4",
-            frameRate: 10,       // 30 fps output
+            frameRate: 15,       // 30 fps output
             quality: 18,         // 18 = high quality (18–28 is typical range)
-            resolution: "1920x1080"  // null to keep original resolution
+            resolution: "1920x1080",  // null to keep original resolution
+            brightnessThreshold: 0.1F
         );
 
         result.DumpJsonToDebug();

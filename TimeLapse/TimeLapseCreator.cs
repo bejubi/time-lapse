@@ -1,4 +1,6 @@
 ﻿using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Imaging;
 
 namespace TimeLapse;
 
@@ -22,13 +24,14 @@ public class TimeLapseCreator(string ffmpegPath = "ffmpeg")
         string outputFile,
         int frameRate = 24,
         int quality = 23,
-        string? resolution = null)
+        string? resolution = null,
+        float brightnessThreshold = 0.1f)
     {
         // Validate inputs
         if (!Directory.Exists(inputFolder))
             return TimeLapseResult.Failure($"Input folder not found: {inputFolder}");
 
-        var jpgFiles = GetSortedJpgFiles(inputFolder);
+        var jpgFiles = GetSortedJpgFiles(inputFolder, brightnessThreshold);
         if (jpgFiles.Count == 0)
             return TimeLapseResult.Failure("No JPG files found in input folder.");
 
@@ -53,8 +56,8 @@ public class TimeLapseCreator(string ffmpegPath = "ffmpeg")
             // Execute FFmpeg
             var (exitCode, stderr) = RunFfMpeg(args);
 
-            return exitCode != 0 
-                ? TimeLapseResult.Failure($"FFmpeg failed (exit {exitCode}):\n{stderr}") 
+            return exitCode != 0
+                ? TimeLapseResult.Failure($"FFmpeg failed (exit {exitCode}):\n{stderr}")
                 : TimeLapseResult.Success(outputFile, jpgFiles.Count, frameRate);
         }
         finally
@@ -98,8 +101,8 @@ public class TimeLapseCreator(string ffmpegPath = "ffmpeg")
 
             var (exitCode, stderr) = RunFfMpeg(args);
 
-            return exitCode != 0 
-                ? TimeLapseResult.Failure($"FFmpeg failed (exit {exitCode}):\n{stderr}") 
+            return exitCode != 0
+                ? TimeLapseResult.Failure($"FFmpeg failed (exit {exitCode}):\n{stderr}")
                 : TimeLapseResult.Success(outputFile, jpgFiles.Count, (int)(1.0 / secondsPerFrame));
         }
         finally
@@ -108,13 +111,83 @@ public class TimeLapseCreator(string ffmpegPath = "ffmpeg")
         }
     }
 
-    private static List<string> GetSortedJpgFiles(string folder)
+    /// <summary>
+    /// Returns JPG files sorted naturally, excluding images below the brightness threshold.
+    /// </summary>
+    /// <param name="folder">Folder to scan</param>
+    /// <param name="brightnessThreshold">0.0–1.0; files with average brightness below this are excluded (default: 0.1)</param>
+    /// <param name="sampleStep">Pixel sampling step — higher = faster but less accurate (default: 10)</param>
+    private static List<string> GetSortedJpgFiles(string folder,
+        float brightnessThreshold = 0.1f,
+        int sampleStep = 10)
     {
         return Directory
             .EnumerateFiles(folder, "*.jpg", SearchOption.TopDirectoryOnly)
             .Concat(Directory.EnumerateFiles(folder, "*.jpeg", SearchOption.TopDirectoryOnly))
+
+            .Where(f => !IsTooDark(f, brightnessThreshold, sampleStep))
             .OrderBy(f => f, new NaturalSortComparer()) // handles frame1, frame2, ..., frame10 correctly
             .ToList();
+    }
+
+    /// <summary>
+    /// Returns true if the image's average perceptual brightness is below the threshold.
+    /// Uses ITU-R BT.709 luminance weights (the standard for sRGB/HDTV content).
+    /// </summary>
+    private static bool IsTooDark(string filePath, float threshold, int sampleStep)
+    {
+        try
+        {
+            using var bitmap = new Bitmap(filePath);
+
+            // Lock bits for fast direct memory access (much faster than GetPixel)
+            var rect = new Rectangle(0, 0, bitmap.Width, bitmap.Height);
+            var bitmapData = bitmap.LockBits(rect, ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+
+            double totalLuminance = 0;
+            long sampledPixels = 0;
+
+            unsafe
+            {
+                var ptr = (byte*)bitmapData.Scan0.ToPointer();
+                var stride = bitmapData.Stride;
+
+                for (var y = 0; y < bitmap.Height; y += sampleStep)
+                {
+                    var row = ptr + y * stride;
+                    for (var x = 0; x < bitmap.Width; x += sampleStep)
+                    {
+                        var pixel = row + x * 4; // 4 bytes per pixel: B G R A
+                        var b = pixel[0];
+                        var g = pixel[1];
+                        var r = pixel[2];
+
+                        // ITU-R BT.709 perceptual luminance weights
+                        // Human eyes are most sensitive to green, least to blue
+                        var luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255.0;
+                        totalLuminance += luminance;
+                        sampledPixels++;
+                    }
+                }
+            }
+
+            bitmap.UnlockBits(bitmapData);
+
+            if (sampledPixels == 0) return true; // Treat unreadable images as too dark
+
+            var averageLuminance = totalLuminance / sampledPixels;
+            var tooÅDark = averageLuminance < threshold;
+
+            if (tooÅDark)
+                Console.WriteLine($"  [Skipped] {Path.GetFileName(filePath)} — brightness {averageLuminance:F3} < threshold {threshold:F3}");
+
+            return tooÅDark;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"  [Warning] Could not analyze {Path.GetFileName(filePath)}: {ex.Message}");
+            return false; // Include the file if we can't read it
+        }
     }
 
     private static void PrepareSequentialFrames(List<string> files, string tempFolder)
@@ -201,13 +274,13 @@ public class NaturalSortComparer : IComparer<string>
 {
     public int Compare(string? x, string? y)
     {
-        if (x == null && y == null) 
+        if (x == null && y == null)
             return 0;
 
-        if (x == null) 
+        if (x == null)
             return -1;
 
-        if (y == null) 
+        if (y == null)
             return 1;
 
         var xParts = SplitNumeric(x);
