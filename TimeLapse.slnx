@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="TimeLapse.Console/TimeLapse.Console.csproj" />
+  <Project Path="TimeLapse.Tests.Integration/TimeLapse.Tests.Integration.csproj" Id="ec30d252-2b25-454b-bdd0-ff11a51f12a8" />
+  <Project Path="TimeLapse/TimeLapse.csproj" />
+</Solution>
