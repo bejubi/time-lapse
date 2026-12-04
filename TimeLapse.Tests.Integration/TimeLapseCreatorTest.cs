@@ -9,7 +9,7 @@ public sealed class TimeLapseCreatorTest
         const string ffmpegPath = @"C:\Program Files\ffmpeg\bin\ffmpeg.exe";
         var creator = new TimeLapseCreator(ffmpegPath); // null path assumes "ffmpeg" is on PATH
 
-        const string inputFolder = @"C:\Users\MarkJohnson\Downloads\GoPro";
+        const string inputFolder = @"C:\GoPro";
         const string outputFile = @"C:\temp\timelapse.mp4";
         //var resolution = new TimeLapseCreator.Resolution { X = 1920, Y = 1080 };
         var resolution = new TimeLapseCreator.Resolution { X = 960, Y = 540 };

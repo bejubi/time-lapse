@@ -12,8 +12,8 @@ internal class Program
 
         // --- Example 1: Simple uniform frame rate ---
         var result = creator.Create(
-            inputFolder: @"C:\Photos\TimeLapse",
-            outputFile: @"C:\Output\timelapse.mp4",
+            inputFolder: @"C:\GoPro",
+            outputFile: @"C:\GoPro\timelapse.mp4",
             frameRate: 30,       // 30 fps output
             quality: 18,         // 18 = high quality (18–28 is typical range)
             resolution: new TimeLapseCreator.Resolution { X = 1920, Y = 1080 } // null to keep original resolution
